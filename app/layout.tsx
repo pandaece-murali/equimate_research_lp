@@ -36,9 +36,9 @@ export const metadata: Metadata = {
     canonical: "/",
   },
   icons: {
-    icon: "/equimate-logo.webp",
-    shortcut: "/equimate-logo.webp",
-    apple: "/equimate-logo.webp",
+    icon: "/favicon.webp",
+    shortcut: "/favicon.webp",
+    apple: "/favicon.webp",
   },
   openGraph: {
     type: "website",

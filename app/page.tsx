@@ -1,7 +1,45 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+
+function RevealOnScroll({
+  children,
+  className = "",
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      className={`${visible ? "reveal-visible" : "reveal-hidden"} ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
 
 type ServiceOption =
   | "Equity Cash Research"
@@ -401,11 +439,12 @@ export default function EquimateLandingPage() {
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [showDisclosureModal, setShowDisclosureModal] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [heroMouse, setHeroMouse] = useState({ x: 50, y: 40 });
 
-  const scrollToCallbackWithService = (service: ServiceOption) => {
+  const scrollToEnquiryWithService = (service: ServiceOption) => {
     setSelectedService(service);
     setFormSubmitted(false);
-    const el = document.getElementById("callback");
+    const el = document.getElementById("enquiry");
     if (el) {
       el.scrollIntoView({ behavior: "smooth" });
     }
@@ -459,7 +498,7 @@ export default function EquimateLandingPage() {
     }
     if (!formData.consent) {
       setFormError(
-        "Please accept the consent and terms to submit your callback request."
+        "Please accept the consent and terms to submit your enquiry."
       );
       return;
     }
@@ -540,23 +579,10 @@ export default function EquimateLandingPage() {
 
           <div className="flex items-center gap-3">
             <a
-              href="#callback"
+              href="#enquiry"
               className="hidden sm:inline-flex items-center gap-1.5 justify-center rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 hover:-translate-y-0.5 transition-all"
             >
-              <svg
-                className="w-4 h-4"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"
-                />
-              </svg>
-              <span>REQUEST A CALLBACK</span>
+              <span>ENQUIRE NOW</span>
             </a>
             <button
               type="button"
@@ -629,11 +655,11 @@ export default function EquimateLandingPage() {
               FAQs
             </a>
             <a
-              href="#callback"
+              href="#enquiry"
               onClick={() => setMobileMenuOpen(false)}
               className="block w-full text-center rounded-lg bg-emerald-600 px-4 py-2.5 text-white font-semibold"
             >
-              REQUEST A CALLBACK
+              ENQUIRE NOW
             </a>
           </div>
         )}
@@ -641,7 +667,23 @@ export default function EquimateLandingPage() {
 
       <main id="top">
         {/* 1. HERO SECTION (with all 4 services + quick callback inspired by reference layout) */}
-        <section className="relative overflow-hidden bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 text-white py-14 sm:py-20">
+        <section
+          onMouseMove={(e) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            const x = ((e.clientX - rect.left) / rect.width) * 100;
+            const y = ((e.clientY - rect.top) / rect.height) * 100;
+            setHeroMouse({ x, y });
+          }}
+          className="relative overflow-hidden bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 text-white py-14 sm:py-20"
+        >
+          {/* Mouse-following spotlight glow */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+            style={{
+              background: `radial-gradient(600px circle at ${heroMouse.x}% ${heroMouse.y}%, rgba(16, 185, 129, 0.14), transparent 60%)`,
+            }}
+          />
           {/* Subtle animated grid & glow background */}
           <div
             aria-hidden="true"
@@ -734,10 +776,10 @@ export default function EquimateLandingPage() {
                     </svg>
                   </a>
                   <a
-                    href="#callback"
+                    href="#enquiry"
                     className="inline-flex items-center justify-center rounded-lg border border-slate-600 bg-slate-800/60 px-6 py-3.5 text-sm font-bold tracking-wide text-white hover:bg-slate-800 hover:border-slate-500 hover:-translate-y-0.5 transition-all"
                   >
-                    REQUEST A CALLBACK
+                    SPEAK WITH OUR TEAM
                   </a>
                 </div>
               </div>
@@ -786,7 +828,7 @@ export default function EquimateLandingPage() {
                   <div className="flex items-center justify-between mb-4">
                     <div>
                       <h2 className="text-lg font-bold text-white">
-                        Request a Callback
+                        Subscription Enquiry
                       </h2>
                       <p className="text-xs text-slate-400">
                         Selected:{" "}
@@ -885,81 +927,95 @@ export default function EquimateLandingPage() {
           </div>
         </section>
 
-        {/* 2. ABOUT / MARKET APPROACH SECTION (without "Introduction" word) */}
-        <section id="about" className="py-16 sm:py-20 bg-white">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-5">
-            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-emerald-700 bg-emerald-50 border border-emerald-200 px-3.5 py-1 rounded-full">
-              <svg
-                className="w-3.5 h-3.5"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"
-                />
-              </svg>
-              <span>Equimate Research</span>
-            </div>
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">
-              A Smarter Approach to Understanding the Markets.
-            </h2>
-            <p className="text-lg sm:text-xl font-medium text-emerald-700">
-              Research-Driven Insights. Transparent Communication. Informed
-              Decisions.
-            </p>
-            <div className="max-w-3xl mx-auto space-y-4 text-base sm:text-lg text-slate-600 leading-relaxed pt-2">
-              <p>
-                Understanding the securities market requires research, analysis
-                and awareness of market risks.
-              </p>
-              <p>
-                Equimate provides professional research services across equity
-                cash and stock options segments, focusing on structured
-                analysis, relevant market information and transparent research
-                communication.
-              </p>
-            </div>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-4">
-              <a
-                href="#services"
-                className="group inline-flex items-center gap-2 justify-center rounded-lg bg-emerald-600 px-6 py-3 text-sm font-bold tracking-wide text-white shadow-md hover:bg-emerald-700 hover:-translate-y-0.5 transition-all animate-cta-pulse"
-              >
-                <span>DISCOVER OUR RESEARCH OFFERINGS</span>
-                <svg
-                  className="w-4 h-4 group-hover:translate-x-1 transition-transform"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M14 5l7 7m0 0l-7 7m7-7H3"
+        {/* 2. ABOUT / MARKET APPROACH SECTION */}
+        <section id="about" className="py-12 sm:py-16 bg-white">
+          <RevealOnScroll className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+              <div className="lg:col-span-6 space-y-5 text-center lg:text-left">
+                <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-emerald-700 bg-emerald-50 border border-emerald-200 px-3.5 py-1 rounded-full">
+                  <svg
+                    className="w-3.5 h-3.5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"
+                    />
+                  </svg>
+                  <span>Equimate Research</span>
+                </div>
+                <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">
+                  A Smarter Approach to Understanding the Markets.
+                </h2>
+                <p className="text-lg sm:text-xl font-medium text-emerald-700">
+                  Research-Driven Insights. Transparent Communication. Informed
+                  Decisions.
+                </p>
+                <div className="space-y-4 text-base sm:text-lg text-slate-600 leading-relaxed pt-1">
+                  <p>
+                    Understanding the securities market requires research,
+                    analysis and awareness of market risks.
+                  </p>
+                  <p>
+                    Equimate provides professional research services across
+                    equity cash and stock options segments, focusing on
+                    structured analysis, relevant market information and
+                    transparent research communication.
+                  </p>
+                </div>
+                <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 pt-3">
+                  <a
+                    href="#services"
+                    className="group w-full sm:w-auto inline-flex items-center gap-2 justify-center rounded-lg bg-emerald-600 px-6 py-3 text-sm font-bold tracking-wide text-white shadow-md hover:bg-emerald-700 hover:-translate-y-0.5 transition-all animate-cta-pulse"
+                  >
+                    <span>DISCOVER OUR RESEARCH OFFERINGS</span>
+                    <svg
+                      className="w-4 h-4 group-hover:translate-x-1 transition-transform"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M14 5l7 7m0 0l-7 7m7-7H3"
+                      />
+                    </svg>
+                  </a>
+                  <a
+                    href="#enquiry"
+                    className="w-full sm:w-auto inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-6 py-3 text-sm font-bold tracking-wide text-slate-800 hover:border-emerald-500 hover:text-emerald-700 hover:-translate-y-0.5 transition-all"
+                  >
+                    SPEAK WITH OUR TEAM
+                  </a>
+                </div>
+              </div>
+
+              <div className="lg:col-span-6">
+                <div className="rounded-3xl overflow-hidden shadow-xl border border-slate-200/80 hover:shadow-2xl hover:-translate-y-1 transition-all duration-300">
+                  <img
+                    src="/market-analysis.svg"
+                    alt="Equimate Research Structured Market Analysis Illustration"
+                    className="w-full h-auto block"
                   />
-                </svg>
-              </a>
-              <a
-                href="#callback"
-                className="inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-6 py-3 text-sm font-bold tracking-wide text-slate-800 hover:border-emerald-500 hover:text-emerald-700 hover:-translate-y-0.5 transition-all"
-              >
-                REQUEST A CALLBACK
-              </a>
+                </div>
+              </div>
             </div>
-          </div>
+          </RevealOnScroll>
         </section>
 
         {/* 3. OUR RESEARCH SERVICES */}
         <section
           id="services"
-          className="py-16 sm:py-24 bg-slate-50 border-y border-slate-200/80"
+          className="py-12 sm:py-16 bg-slate-50 border-y border-slate-200/80"
         >
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="max-w-3xl mx-auto text-center space-y-3 mb-12 sm:mb-16">
+          <RevealOnScroll className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="max-w-3xl mx-auto text-center space-y-3 mb-8 sm:mb-10">
               <span className="inline-block text-xs font-bold uppercase tracking-widest text-emerald-700 bg-emerald-100/80 px-3 py-1 rounded-full">
                 Our Research Services
               </span>
@@ -998,7 +1054,7 @@ export default function EquimateLandingPage() {
                   <div className="pt-6 mt-6 border-t border-slate-100">
                     <button
                       type="button"
-                      onClick={() => scrollToCallbackWithService(service.title)}
+                      onClick={() => scrollToEnquiryWithService(service.title)}
                       className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-bold tracking-wide text-white hover:bg-emerald-600 transition-colors cursor-pointer"
                     >
                       <span>{service.cta}</span>
@@ -1023,7 +1079,7 @@ export default function EquimateLandingPage() {
 
             <div className="mt-10 text-center">
               <a
-                href="#callback"
+                href="#enquiry"
                 className="group inline-flex items-center gap-2 justify-center rounded-lg bg-emerald-600 px-7 py-3.5 text-sm font-bold tracking-wide text-white shadow-md hover:bg-emerald-700 hover:-translate-y-0.5 transition-all animate-cta-pulse"
               >
                 <span>KNOW MORE ABOUT OUR SERVICES</span>
@@ -1042,13 +1098,13 @@ export default function EquimateLandingPage() {
                 </svg>
               </a>
             </div>
-          </div>
+          </RevealOnScroll>
         </section>
 
         {/* 4. WHY CHOOSE EQUIMATE? */}
-        <section className="py-16 sm:py-24 bg-white">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="max-w-3xl mx-auto text-center space-y-3 mb-12 sm:mb-16">
+        <section className="py-12 sm:py-16 bg-white">
+          <RevealOnScroll className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="max-w-3xl mx-auto text-center space-y-3 mb-8 sm:mb-10">
               <span className="inline-block text-xs font-bold uppercase tracking-widest text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
                 Why Choose Equimate?
               </span>
@@ -1101,16 +1157,16 @@ export default function EquimateLandingPage() {
                 </svg>
               </a>
             </div>
-          </div>
+          </RevealOnScroll>
         </section>
 
         {/* 5. OUR RESEARCH PROCESS */}
         <section
           id="process"
-          className="py-16 sm:py-24 bg-slate-900 text-white"
+          className="py-12 sm:py-16 bg-slate-900 text-white"
         >
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="max-w-3xl mx-auto text-center space-y-3 mb-12 sm:mb-16">
+          <RevealOnScroll className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="max-w-3xl mx-auto text-center space-y-3 mb-8 sm:mb-10">
               <span className="inline-block text-xs font-bold uppercase tracking-widest text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 rounded-full">
                 Our Research Process
               </span>
@@ -1168,19 +1224,19 @@ export default function EquimateLandingPage() {
                 </svg>
               </a>
               <a
-                href="#callback"
+                href="#enquiry"
                 className="inline-flex items-center justify-center rounded-lg border border-slate-600 bg-slate-800/70 px-6 py-3.5 text-sm font-bold tracking-wide text-white hover:bg-slate-800 hover:border-emerald-500/60 hover:-translate-y-0.5 transition-all"
               >
-                REQUEST A CALLBACK
+                SPEAK WITH OUR TEAM
               </a>
             </div>
-          </div>
+          </RevealOnScroll>
         </section>
 
         {/* 6. WHO CAN EXPLORE OUR SERVICES? */}
-        <section className="py-16 sm:py-24 bg-white">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid lg:grid-cols-12 gap-10 items-center">
+        <section className="py-12 sm:py-16 bg-white">
+          <RevealOnScroll className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid lg:grid-cols-12 gap-8 items-center">
               <div className="lg:col-span-5 space-y-4">
                 <span className="inline-block text-xs font-bold uppercase tracking-widest text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
                   Who Can Explore Our Services?
@@ -1192,14 +1248,14 @@ export default function EquimateLandingPage() {
                   Explore research offerings relevant to your securities-market
                   interests.
                 </p>
-                <div className="pt-2">
+                <div className="pt-1">
                   <a
-                    href="#callback"
-                    className="inline-flex items-center gap-2 justify-center rounded-lg bg-emerald-600 px-6 py-3 text-sm font-bold tracking-wide text-white hover:bg-emerald-700 hover:-translate-y-0.5 transition-all"
+                    href="#enquiry"
+                    className="group inline-flex items-center gap-2 justify-center rounded-lg bg-emerald-600 px-6 py-3 text-sm font-bold tracking-wide text-white hover:bg-emerald-700 hover:-translate-y-0.5 transition-all animate-cta-pulse"
                   >
                     <span>FIND THE RIGHT RESEARCH SERVICE</span>
                     <svg
-                      className="w-4 h-4"
+                      className="w-4 h-4 group-hover:translate-x-1 transition-transform"
                       fill="none"
                       stroke="currentColor"
                       viewBox="0 0 24 24"
@@ -1219,7 +1275,7 @@ export default function EquimateLandingPage() {
                 {TARGET_PARTICIPANTS.map((point) => (
                   <div
                     key={point}
-                    className="flex items-start gap-3 rounded-xl bg-slate-50 border border-slate-200 p-4 hover:border-emerald-300 hover:bg-emerald-50/30 transition-all"
+                    className="flex items-start gap-3 rounded-xl bg-slate-50 border border-slate-200 p-4 hover:border-emerald-400 hover:bg-emerald-50/40 hover:-translate-y-1 hover:shadow-md transition-all duration-300"
                   >
                     <svg
                       className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5"
@@ -1241,15 +1297,15 @@ export default function EquimateLandingPage() {
                 ))}
               </div>
             </div>
-          </div>
+          </RevealOnScroll>
         </section>
 
         {/* 7. REGULATORY CREDENTIALS */}
         <section
           id="compliance"
-          className="py-16 sm:py-24 bg-slate-50 border-y border-slate-200/80"
+          className="py-12 sm:py-16 bg-slate-50 border-y border-slate-200/80"
         >
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <RevealOnScroll className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="rounded-3xl bg-white border border-slate-200 shadow-sm p-8 sm:p-12 space-y-8">
               <div className="text-center max-w-2xl mx-auto space-y-3">
                 <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
@@ -1340,10 +1396,10 @@ export default function EquimateLandingPage() {
                   <span>VIEW REGULATORY DISCLOSURES</span>
                 </button>
                 <a
-                  href="#callback"
+                  href="#enquiry"
                   className="group inline-flex items-center gap-2 justify-center rounded-lg bg-emerald-600 px-6 py-3 text-xs font-bold tracking-wide text-white hover:bg-emerald-700 hover:-translate-y-0.5 transition-all animate-cta-pulse"
                 >
-                  <span>REQUEST A CALLBACK</span>
+                  <span>ENQUIRE ABOUT SUBSCRIPTIONS</span>
                   <svg
                     className="w-4 h-4 group-hover:translate-x-1 transition-transform"
                     fill="none"
@@ -1360,16 +1416,16 @@ export default function EquimateLandingPage() {
                 </a>
               </div>
             </div>
-          </div>
+          </RevealOnScroll>
         </section>
 
-        {/* 8. CALLBACK FORM */}
-        <section id="callback" className="py-16 sm:py-24 bg-white">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* 8. ENQUIRY FORM */}
+        <section id="enquiry" className="py-12 sm:py-16 bg-white">
+          <RevealOnScroll className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="rounded-3xl bg-slate-950 text-white p-8 sm:p-12 shadow-xl border border-slate-800">
               <div className="text-center max-w-2xl mx-auto space-y-3 mb-8">
                 <span className="inline-block text-xs font-bold uppercase tracking-widest text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 rounded-full">
-                  Request a Callback
+                  Subscription Enquiry
                 </span>
                 <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
                   Let&apos;s Help You Understand Our Research Services.
@@ -1399,7 +1455,7 @@ export default function EquimateLandingPage() {
                     </svg>
                   </div>
                   <h3 className="text-xl font-bold text-white">
-                    Callback Request Received
+                    Enquiry Received
                   </h3>
                   <p className="text-sm text-slate-300 max-w-md mx-auto">
                     Thank you,{" "}
@@ -1586,21 +1642,21 @@ export default function EquimateLandingPage() {
                     type="submit"
                     className="w-full rounded-lg bg-emerald-600 px-6 py-3.5 text-sm font-bold tracking-wide text-white shadow-lg hover:bg-emerald-500 hover:-translate-y-0.5 transition-all cursor-pointer"
                   >
-                    REQUEST A CALLBACK
+                    ENQUIRE ABOUT SUBSCRIPTIONS
                   </button>
                 </form>
               )}
             </div>
-          </div>
+          </RevealOnScroll>
         </section>
 
         {/* 9. FREQUENTLY ASKED QUESTIONS */}
         <section
           id="faqs"
-          className="py-16 sm:py-24 bg-slate-50 border-t border-slate-200/80"
+          className="py-12 sm:py-16 bg-slate-50 border-t border-slate-200/80"
         >
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="text-center space-y-3 mb-12">
+          <RevealOnScroll className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="text-center space-y-3 mb-8 sm:mb-10">
               <span className="inline-block text-xs font-bold uppercase tracking-widest text-emerald-700 bg-emerald-100/80 px-3 py-1 rounded-full">
                 FAQs
               </span>
@@ -1653,10 +1709,10 @@ export default function EquimateLandingPage() {
 
             <div className="mt-10 text-center">
               <a
-                href="#callback"
+                href="#enquiry"
                 className="group inline-flex items-center gap-2 justify-center rounded-lg bg-emerald-600 px-7 py-3.5 text-sm font-bold tracking-wide text-white shadow-md hover:bg-emerald-700 hover:-translate-y-0.5 transition-all animate-cta-pulse"
               >
-                <span>STILL HAVE QUESTIONS? REQUEST A CALLBACK</span>
+                <span>STILL HAVE QUESTIONS? SPEAK WITH OUR TEAM</span>
                 <svg
                   className="w-4 h-4 group-hover:translate-x-1 transition-transform"
                   fill="none"
@@ -1672,12 +1728,12 @@ export default function EquimateLandingPage() {
                 </svg>
               </a>
             </div>
-          </div>
+          </RevealOnScroll>
         </section>
 
         {/* 10. FINAL CTA SECTION */}
-        <section className="py-16 sm:py-20 bg-emerald-700 text-white">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
+        <section className="py-12 sm:py-16 bg-emerald-700 text-white">
+          <RevealOnScroll className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
               Make Research a Part of Your Market Understanding.
             </h2>
@@ -1694,7 +1750,7 @@ export default function EquimateLandingPage() {
                 VIEW RESEARCH PLANS
               </a>
               <a
-                href="#callback"
+                href="#enquiry"
                 className="group w-full sm:w-auto inline-flex items-center gap-2 justify-center rounded-lg border border-white/40 bg-emerald-800/40 px-6 py-3.5 text-sm font-bold tracking-wide text-white hover:bg-emerald-800 hover:-translate-y-0.5 transition-all"
               >
                 <span>SPEAK WITH OUR TEAM</span>
@@ -1713,7 +1769,7 @@ export default function EquimateLandingPage() {
                 </svg>
               </a>
             </div>
-          </div>
+          </RevealOnScroll>
         </section>
       </main>
 
@@ -1882,7 +1938,7 @@ export default function EquimateLandingPage() {
                 </li>
                 <li>
                   <a
-                    href="#callback"
+                    href="#enquiry"
                     className="hover:text-white transition-colors"
                   >
                     Contact Us
@@ -2023,10 +2079,10 @@ export default function EquimateLandingPage() {
             </a>
 
             <a
-              href="#callback"
+              href="#enquiry"
               className="group w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl sm:rounded-lg bg-gradient-to-r from-emerald-600 to-teal-500 px-6 py-3 sm:py-2.5 text-sm font-bold tracking-wide text-white shadow-lg shadow-emerald-950/50 hover:from-emerald-500 hover:to-teal-400 hover:-translate-y-0.5 transition-all animate-cta-pulse"
             >
-              <span>REQUEST A CALLBACK</span>
+              <span>ENQUIRE NOW</span>
               <svg
                 className="w-4 h-4 group-hover:translate-x-1 transition-transform"
                 fill="none"

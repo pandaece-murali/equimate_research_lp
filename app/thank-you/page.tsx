@@ -35,7 +35,7 @@ function ThankYouContent() {
           Thank You{name ? `, ${name}` : ""}!
         </h1>
         <p className="text-base sm:text-lg text-slate-300 max-w-xl mx-auto leading-relaxed">
-          Your callback request
+          Your enquiry
           {service ? (
             <>
               {" "}
