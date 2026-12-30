@@ -377,6 +377,92 @@ const TARGET_PARTICIPANTS = [
   "Market participants looking for research subscription services.",
 ];
 
+function AnimatedCounter({
+  target,
+  duration = 1400,
+}: {
+  target: number;
+  duration?: number;
+}) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [count, setCount] = useState(0);
+  const [hasStarted, setHasStarted] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && !hasStarted) {
+          setHasStarted(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.2 }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasStarted]);
+
+  useEffect(() => {
+    if (!hasStarted) return;
+
+    let frameId: number;
+    const startTime = performance.now();
+
+    const step = (now: number) => {
+      const progress = Math.min((now - startTime) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setCount(Math.round(eased * target));
+      if (progress < 1) {
+        frameId = requestAnimationFrame(step);
+      }
+    };
+
+    frameId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frameId);
+  }, [hasStarted, target, duration]);
+
+  return <span ref={ref}>{count.toLocaleString("en-US")}</span>;
+}
+
+const KEY_STATS = [
+  { value: 1000, label: "Working Clients" },
+  { value: 7, label: "Years Of Experience" },
+  { value: 15, label: "Expert Consultant" },
+  { value: 24, label: "Support" },
+];
+
+const ANONYMOUS_TESTIMONIALS = [
+  {
+    segment: "Equity Cash Research",
+    quote:
+      "Clear, structured research notes that helped me understand market developments and risk factors before taking decisions.",
+  },
+  {
+    segment: "Stock Options Research",
+    quote:
+      "Transparent communication of research methodology, applicable terms, and risk considerations without unrealistic claims.",
+  },
+  {
+    segment: "Swing Stock Cash Research",
+    quote:
+      "Well-organized swing research updates with disciplined analytical context and prompt support whenever I had questions.",
+  },
+  {
+    segment: "Equimate Combo",
+    quote:
+      "Having both equity cash and stock options research in one structured subscription makes tracking market views much simpler.",
+  },
+  {
+    segment: "Equity Cash Research",
+    quote:
+      "Professional and responsive team. Everything from subscription terms to regulatory disclosures was explained clearly.",
+  },
+];
+
 const FAQS = [
   {
     question: "Q1. What is Equimate?",
@@ -927,6 +1013,98 @@ export default function EquimateLandingPage() {
           </div>
         </section>
 
+        {/* 1B. KEY METRICS BAR */}
+        <section className="relative overflow-hidden bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 border-y border-emerald-500/20 py-10 sm:py-12">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-20"
+            style={{
+              background:
+                "radial-gradient(ellipse at center, rgba(16, 185, 129, 0.18), transparent 70%)",
+            }}
+          />
+          <RevealOnScroll className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6">
+              {KEY_STATS.map((stat, idx) => (
+                <div
+                  key={stat.label}
+                  className="group relative overflow-hidden rounded-2xl bg-slate-900/90 border border-slate-700/80 p-5 sm:p-7 text-center shadow-lg hover:border-emerald-400/60 hover:-translate-y-1.5 hover:shadow-emerald-950/50 transition-all duration-300"
+                >
+                  <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-500/0 via-emerald-400 to-teal-400/0 opacity-60 group-hover:opacity-100 transition-opacity" />
+                  <div className="mx-auto mb-3 h-11 w-11 sm:h-12 sm:w-12 rounded-xl bg-gradient-to-br from-emerald-500/20 to-teal-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center group-hover:scale-110 group-hover:bg-emerald-500 group-hover:text-white transition-all duration-300">
+                    {idx === 0 && (
+                      <svg
+                        className="w-5 h-5 sm:w-6 sm:h-6"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={1.8}
+                          d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"
+                        />
+                      </svg>
+                    )}
+                    {idx === 1 && (
+                      <svg
+                        className="w-5 h-5 sm:w-6 sm:h-6"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={1.8}
+                          d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                        />
+                      </svg>
+                    )}
+                    {idx === 2 && (
+                      <svg
+                        className="w-5 h-5 sm:w-6 sm:h-6"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={1.8}
+                          d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"
+                        />
+                      </svg>
+                    )}
+                    {idx === 3 && (
+                      <svg
+                        className="w-5 h-5 sm:w-6 sm:h-6"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={1.8}
+                          d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z"
+                        />
+                      </svg>
+                    )}
+                  </div>
+                  <p className="text-3xl sm:text-4xl font-extrabold bg-gradient-to-r from-white via-emerald-100 to-emerald-300 bg-clip-text text-transparent tracking-tight">
+                    <AnimatedCounter target={stat.value} />
+                  </p>
+                  <p className="text-xs sm:text-sm font-semibold uppercase tracking-wider text-slate-300 mt-1.5">
+                    {stat.label}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </RevealOnScroll>
+        </section>
+
         {/* 2. ABOUT / MARKET APPROACH SECTION */}
         <section id="about" className="py-12 sm:py-16 bg-white">
           <RevealOnScroll className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -1300,126 +1478,52 @@ export default function EquimateLandingPage() {
           </RevealOnScroll>
         </section>
 
-        {/* 7. REGULATORY CREDENTIALS */}
-        <section
-          id="compliance"
-          className="py-12 sm:py-16 bg-slate-50 border-y border-slate-200/80"
-        >
-          <RevealOnScroll className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="rounded-3xl bg-white border border-slate-200 shadow-sm p-8 sm:p-12 space-y-8">
-              <div className="text-center max-w-2xl mx-auto space-y-3">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
-                  <svg
-                    className="w-3.5 h-3.5"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
-                    />
-                  </svg>
-                  <span>Regulatory Credentials</span>
-                </span>
-                <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">
-                  Transparency Is at the Core of Our Services.
-                </h2>
-                <p className="text-base sm:text-lg text-slate-600">
-                  Committed to responsible research communication and regulatory
-                  transparency.
-                </p>
-              </div>
-
-              <div className="max-w-3xl mx-auto text-center text-slate-600 space-y-3 text-sm sm:text-base leading-relaxed">
-                <p>
-                  Equimate identifies itself as a SEBI-registered Research
-                  Entity operating under the applicable SEBI Research Analysts
-                  regulatory framework.
-                </p>
-                <p>
-                  We believe in transparent communication of research services,
-                  regulatory information, applicable terms and associated market
-                  risks.
-                </p>
-              </div>
-
-              <div className="grid sm:grid-cols-3 gap-4 pt-2">
-                <div className="rounded-xl bg-slate-50 border border-slate-200 p-5 hover:border-emerald-300 transition-colors">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    SEBI Registration No.
-                  </p>
-                  <p className="mt-1.5 font-mono text-base font-bold text-slate-900">
-                    INH000017806
-                  </p>
-                </div>
-                <div className="rounded-xl bg-slate-50 border border-slate-200 p-5 hover:border-emerald-300 transition-colors">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    Registered Entity
-                  </p>
-                  <p className="mt-1.5 text-base font-bold text-slate-900">
-                    Equimate Research
-                  </p>
-                </div>
-                <div className="rounded-xl bg-slate-50 border border-slate-200 p-5 hover:border-emerald-300 transition-colors">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    Registered Office
-                  </p>
-                  <p className="mt-1.5 text-sm font-medium text-slate-800 leading-snug">
-                    51, C Sector, Indrapuri, Piplani Huzur, Bhopal, Madhya
-                    Pradesh &ndash; 462022.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowDisclosureModal(true)}
-                  className="inline-flex items-center gap-2 justify-center rounded-lg border border-slate-900 bg-slate-900 px-6 py-3 text-xs font-bold tracking-wide text-white hover:bg-emerald-700 hover:border-emerald-700 hover:-translate-y-0.5 transition-all cursor-pointer"
-                >
-                  <svg
-                    className="w-4 h-4"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                    />
-                  </svg>
-                  <span>VIEW REGULATORY DISCLOSURES</span>
-                </button>
-                <a
-                  href="#enquiry"
-                  className="group inline-flex items-center gap-2 justify-center rounded-lg bg-emerald-600 px-6 py-3 text-xs font-bold tracking-wide text-white hover:bg-emerald-700 hover:-translate-y-0.5 transition-all animate-cta-pulse"
-                >
-                  <span>ENQUIRE ABOUT SUBSCRIPTIONS</span>
-                  <svg
-                    className="w-4 h-4 group-hover:translate-x-1 transition-transform"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M14 5l7 7m0 0l-7 7m7-7H3"
-                    />
-                  </svg>
-                </a>
-              </div>
-            </div>
+        {/* 6B. ANONYMOUS SCROLLING TESTIMONIALS */}
+        <section className="py-12 sm:py-14 bg-slate-950 text-white overflow-hidden border-y border-slate-800">
+          <RevealOnScroll className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8 text-center space-y-2">
+            <span className="inline-block text-xs font-bold uppercase tracking-widest text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 rounded-full">
+              Client Experience
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+              What Market Participants Say About Our Research
+            </h2>
           </RevealOnScroll>
+
+          <div className="relative w-full overflow-hidden">
+            <div className="animate-marquee gap-5 px-4">
+              {[...ANONYMOUS_TESTIMONIALS, ...ANONYMOUS_TESTIMONIALS].map(
+                (item, index) => (
+                  <div
+                    key={`${item.segment}-${index}`}
+                    className="w-80 sm:w-96 shrink-0 rounded-2xl bg-slate-900 border border-slate-800 p-6 space-y-3 hover:border-emerald-500/50 transition-colors"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="inline-block text-[11px] font-semibold uppercase tracking-wider text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full">
+                        {item.segment}
+                      </span>
+                      <div className="flex items-center gap-0.5 text-amber-400">
+                        {[0, 1, 2, 3, 4].map((star) => (
+                          <svg
+                            key={star}
+                            className="w-3.5 h-3.5 fill-current"
+                            viewBox="0 0 20 20"
+                          >
+                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                          </svg>
+                        ))}
+                      </div>
+                    </div>
+                    <p className="text-sm text-slate-300 leading-relaxed">
+                      &ldquo;{item.quote}&rdquo;
+                    </p>
+                  </div>
+                )
+              )}
+            </div>
+          </div>
         </section>
 
-        {/* 8. ENQUIRY FORM */}
+        {/* 7. ENQUIRY FORM (below Testimonials) */}
         <section id="enquiry" className="py-12 sm:py-16 bg-white">
           <RevealOnScroll className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="rounded-3xl bg-slate-950 text-white p-8 sm:p-12 shadow-xl border border-slate-800">
@@ -1650,6 +1754,125 @@ export default function EquimateLandingPage() {
           </RevealOnScroll>
         </section>
 
+        {/* 8. REGULATORY CREDENTIALS */}
+        <section
+          id="compliance"
+          className="py-12 sm:py-16 bg-slate-50 border-y border-slate-200/80"
+        >
+          <RevealOnScroll className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="rounded-3xl bg-white border border-slate-200 shadow-sm p-8 sm:p-12 space-y-8">
+              <div className="text-center max-w-2xl mx-auto space-y-3">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
+                  <svg
+                    className="w-3.5 h-3.5"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
+                    />
+                  </svg>
+                  <span>Regulatory Credentials</span>
+                </span>
+                <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">
+                  Transparency Is at the Core of Our Services.
+                </h2>
+                <p className="text-base sm:text-lg text-slate-600">
+                  Committed to responsible research communication and regulatory
+                  transparency.
+                </p>
+              </div>
+
+              <div className="max-w-3xl mx-auto text-center text-slate-600 space-y-3 text-sm sm:text-base leading-relaxed">
+                <p>
+                  Equimate identifies itself as a SEBI-registered Research
+                  Entity operating under the applicable SEBI Research Analysts
+                  regulatory framework.
+                </p>
+                <p>
+                  We believe in transparent communication of research services,
+                  regulatory information, applicable terms and associated market
+                  risks.
+                </p>
+              </div>
+
+              <div className="grid sm:grid-cols-3 gap-4 pt-2">
+                <div className="rounded-xl bg-slate-50 border border-slate-200 p-5 hover:border-emerald-300 transition-colors">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    SEBI Registration No.
+                  </p>
+                  <p className="mt-1.5 font-mono text-base font-bold text-slate-900">
+                    INH000017806
+                  </p>
+                </div>
+                <div className="rounded-xl bg-slate-50 border border-slate-200 p-5 hover:border-emerald-300 transition-colors">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Registered Entity
+                  </p>
+                  <p className="mt-1.5 text-base font-bold text-slate-900">
+                    Equimate Research
+                  </p>
+                </div>
+                <div className="rounded-xl bg-slate-50 border border-slate-200 p-5 hover:border-emerald-300 transition-colors">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Registered Office
+                  </p>
+                  <p className="mt-1.5 text-sm font-medium text-slate-800 leading-snug">
+                    51, C Sector, Indrapuri, Piplani Huzur, Bhopal, Madhya
+                    Pradesh &ndash; 462022.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowDisclosureModal(true)}
+                  className="inline-flex items-center gap-2 justify-center rounded-lg border border-slate-900 bg-slate-900 px-6 py-3 text-xs font-bold tracking-wide text-white hover:bg-emerald-700 hover:border-emerald-700 hover:-translate-y-0.5 transition-all cursor-pointer"
+                >
+                  <svg
+                    className="w-4 h-4"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                    />
+                  </svg>
+                  <span>VIEW REGULATORY DISCLOSURES</span>
+                </button>
+                <a
+                  href="#enquiry"
+                  className="group inline-flex items-center gap-2 justify-center rounded-lg bg-emerald-600 px-6 py-3 text-xs font-bold tracking-wide text-white hover:bg-emerald-700 hover:-translate-y-0.5 transition-all animate-cta-pulse"
+                >
+                  <span>ENQUIRE ABOUT SUBSCRIPTIONS</span>
+                  <svg
+                    className="w-4 h-4 group-hover:translate-x-1 transition-transform"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M14 5l7 7m0 0l-7 7m7-7H3"
+                    />
+                  </svg>
+                </a>
+              </div>
+            </div>
+          </RevealOnScroll>
+        </section>
+
         {/* 9. FREQUENTLY ASKED QUESTIONS */}
         <section
           id="faqs"
@@ -1775,7 +1998,7 @@ export default function EquimateLandingPage() {
 
       {/* 11. FOOTER CONTENT */}
       <footer className="bg-slate-950 text-slate-300 pt-16 pb-24 border-t border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <RevealOnScroll className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 pb-12 border-b border-slate-800">
             {/* Brand & Contact */}
             <div className="lg:col-span-4 space-y-4">
@@ -2038,7 +2261,7 @@ export default function EquimateLandingPage() {
               <p>SEBI Registration No.: INH000017806</p>
             </div>
           </div>
-        </div>
+        </RevealOnScroll>
       </footer>
 
       {/* Sticky Bottom Footer CTA Bar */}
