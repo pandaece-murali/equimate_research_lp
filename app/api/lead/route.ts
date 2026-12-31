@@ -19,15 +19,55 @@ function parseAddressList(raw?: string): string[] | undefined {
   return list.length > 0 ? list : undefined;
 }
 
+const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
+
+function isRateLimited(ip: string): boolean {
+  const now = Date.now();
+  const entry = rateLimitMap.get(ip);
+  if (!entry || now > entry.resetAt) {
+    rateLimitMap.set(ip, { count: 1, resetAt: now + 60_000 });
+    return false;
+  }
+  if (entry.count >= 5) {
+    return true;
+  }
+  entry.count += 1;
+  return false;
+}
+
 export async function POST(request: Request) {
   try {
+    const forwardedFor = request.headers.get("x-forwarded-for");
+    const clientIp = forwardedFor?.split(",")[0]?.trim() || "unknown";
+    if (isRateLimited(clientIp)) {
+      return NextResponse.json(
+        { error: "Too many requests. Please wait a minute and try again." },
+        { status: 429 }
+      );
+    }
+
     const body = await request.json();
-    const fullName = String(body.fullName ?? "").trim();
-    const mobile = String(body.mobile ?? "").trim();
-    const email = String(body.email ?? "").trim();
-    const city = String(body.city ?? "").trim();
-    const service = String(body.service ?? "General Enquiry").trim();
-    const source = String(body.source ?? "landing-page").trim();
+    const fullName = String(body.fullName ?? "")
+      .replace(/[\r\n]+/g, " ")
+      .trim()
+      .slice(0, 100);
+    const mobile = String(body.mobile ?? "").trim().slice(0, 20);
+    const email = String(body.email ?? "")
+      .replace(/[\r\n]+/g, "")
+      .trim()
+      .slice(0, 150);
+    const city = String(body.city ?? "")
+      .replace(/[\r\n]+/g, " ")
+      .trim()
+      .slice(0, 80);
+    const service = String(body.service ?? "General Enquiry")
+      .replace(/[\r\n]+/g, " ")
+      .trim()
+      .slice(0, 60);
+    const source = String(body.source ?? "landing-page")
+      .replace(/[\r\n]+/g, " ")
+      .trim()
+      .slice(0, 60);
     const utmSource = String(body.utm_source ?? "").trim();
     const utmMedium = String(body.utm_medium ?? "").trim();
     const utmCampaign = String(body.utm_campaign ?? "").trim();
