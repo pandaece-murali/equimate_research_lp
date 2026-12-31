@@ -531,6 +531,10 @@ export default function EquimateLandingPage() {
   const [quickSubmitting, setQuickSubmitting] = useState(false);
   const [formSubmitting, setFormSubmitting] = useState(false);
 
+  useEffect(() => {
+    router.prefetch("/thank-you");
+  }, [router]);
+
   const scrollToEnquiryWithService = (service: ServiceOption) => {
     setSelectedService(service);
     setFormSubmitted(false);
