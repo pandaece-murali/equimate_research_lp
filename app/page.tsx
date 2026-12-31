@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 function RevealOnScroll({
@@ -516,6 +517,7 @@ export default function EquimateLandingPage() {
     fullName: "",
     mobile: "",
     email: "",
+    consent: true,
   });
   const [quickError, setQuickError] = useState<string | null>(null);
   const [quickSubmitted, setQuickSubmitted] = useState(false);
@@ -526,6 +528,8 @@ export default function EquimateLandingPage() {
   const [showDisclosureModal, setShowDisclosureModal] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [heroMouse, setHeroMouse] = useState({ x: 50, y: 40 });
+  const [quickSubmitting, setQuickSubmitting] = useState(false);
+  const [formSubmitting, setFormSubmitting] = useState(false);
 
   const scrollToEnquiryWithService = (service: ServiceOption) => {
     setSelectedService(service);
@@ -536,50 +540,100 @@ export default function EquimateLandingPage() {
     }
   };
 
-  const handleQuickSubmit = (e: React.FormEvent) => {
+  const normalizeIndianMobile = (raw: string) => {
+    const digits = raw.replace(/\D/g, "");
+    if (digits.length === 12 && digits.startsWith("91")) {
+      return digits.slice(2);
+    }
+    if (digits.length === 11 && digits.startsWith("0")) {
+      return digits.slice(1);
+    }
+    return digits;
+  };
+
+  const handleQuickSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setQuickError(null);
 
-    if (!quickForm.fullName.trim()) {
-      setQuickError("Please enter your full name.");
+    if (quickForm.fullName.trim().length < 2) {
+      setQuickError("Please enter your full name (at least 2 characters).");
       return;
     }
-    if (quickForm.mobile.replace(/\D/g, "").length < 10) {
-      setQuickError("Please enter a valid 10-digit mobile number.");
+    const normalizedMobile = normalizeIndianMobile(quickForm.mobile);
+    if (!/^[6-9]\d{9}$/.test(normalizedMobile)) {
+      setQuickError(
+        "Please enter a valid 10-digit Indian mobile number starting with 6, 7, 8, or 9."
+      );
       return;
     }
-    if (!quickForm.email.trim() || !quickForm.email.includes("@")) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(quickForm.email.trim())) {
       setQuickError("Please enter a valid email address.");
       return;
     }
+    if (!quickForm.consent) {
+      setQuickError(
+        "Please accept the consent and terms to submit your enquiry."
+      );
+      return;
+    }
 
-    setQuickSubmitted(true);
-    const params = new URLSearchParams({
-      name: quickForm.fullName.trim(),
-      service: selectedService,
-    });
-    router.push(`/thank-you?${params.toString()}`);
+    setQuickSubmitting(true);
+    try {
+      const res = await fetch("/api/lead", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fullName: quickForm.fullName.trim(),
+          mobile: normalizedMobile,
+          email: quickForm.email.trim(),
+          city: "",
+          service: selectedService,
+          source: "hero-form",
+        }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setQuickError(
+          data.error || "Unable to submit enquiry. Please try again."
+        );
+        setQuickSubmitting(false);
+        return;
+      }
+
+      setQuickSubmitted(true);
+      const params = new URLSearchParams({
+        name: quickForm.fullName.trim(),
+        service: selectedService,
+      });
+      router.push(`/thank-you?${params.toString()}`);
+    } catch {
+      setQuickError("Network error. Please try again.");
+      setQuickSubmitting(false);
+    }
   };
 
-  const handleFormSubmit = (e: React.FormEvent) => {
+  const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
 
-    if (!formData.fullName.trim()) {
-      setFormError("Please enter your full name.");
+    if (formData.fullName.trim().length < 2) {
+      setFormError("Please enter your full name (at least 2 characters).");
       return;
     }
-    const cleanPhone = formData.mobile.replace(/\D/g, "");
-    if (cleanPhone.length < 10) {
-      setFormError("Please enter a valid 10-digit mobile number.");
+    const normalizedMobile = normalizeIndianMobile(formData.mobile);
+    if (!/^[6-9]\d{9}$/.test(normalizedMobile)) {
+      setFormError(
+        "Please enter a valid 10-digit Indian mobile number starting with 6, 7, 8, or 9."
+      );
       return;
     }
-    if (!formData.email.trim() || !formData.email.includes("@")) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
       setFormError("Please enter a valid email address.");
       return;
     }
-    if (!formData.city.trim()) {
-      setFormError("Please enter your city.");
+    if (formData.city.trim().length < 2) {
+      setFormError("Please enter a valid city name.");
       return;
     }
     if (!formData.consent) {
@@ -589,12 +643,40 @@ export default function EquimateLandingPage() {
       return;
     }
 
-    setFormSubmitted(true);
-    const params = new URLSearchParams({
-      name: formData.fullName.trim(),
-      service: selectedService,
-    });
-    router.push(`/thank-you?${params.toString()}`);
+    setFormSubmitting(true);
+    try {
+      const res = await fetch("/api/lead", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fullName: formData.fullName.trim(),
+          mobile: normalizedMobile,
+          email: formData.email.trim(),
+          city: formData.city.trim(),
+          service: selectedService,
+          source: "main-enquiry-form",
+        }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setFormError(
+          data.error || "Unable to submit enquiry. Please try again."
+        );
+        setFormSubmitting(false);
+        return;
+      }
+
+      setFormSubmitted(true);
+      const params = new URLSearchParams({
+        name: formData.fullName.trim(),
+        service: selectedService,
+      });
+      router.push(`/thank-you?${params.toString()}`);
+    } catch {
+      setFormError("Network error. Please try again.");
+      setFormSubmitting(false);
+    }
   };
 
   return (
@@ -786,9 +868,9 @@ export default function EquimateLandingPage() {
           />
 
           <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-              {/* Left Column */}
-              <div className="lg:col-span-6 space-y-6 animate-fade-in-up">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-x-12 lg:gap-y-5 items-start">
+              {/* Block 1: Heading & Subheadline (Top-left on desktop, 1st on mobile) */}
+              <div className="lg:col-start-1 lg:col-span-6 lg:row-start-1 space-y-4 animate-fade-in-up">
                 <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-emerald-300">
                   <svg
                     className="w-4 h-4 text-emerald-400 shrink-0 animate-pulse-soft"
@@ -814,11 +896,35 @@ export default function EquimateLandingPage() {
                   Explore Professional Equity Cash &amp; Stock Options Research
                   Services.
                 </p>
+              </div>
 
+              {/* Block 2: Supporting Copy, Segment Pills, Highlights & CTAs (Bottom-left on desktop, after form on mobile) */}
+              <div className="order-3 lg:order-none lg:col-start-1 lg:col-span-6 lg:row-start-2 space-y-5 animate-fade-in-up">
                 <p className="text-base text-slate-300 leading-relaxed max-w-xl">
                   Access structured securities-market research, market analysis
                   and research-based insights through Equimate.
                 </p>
+
+                {/* Market Segments Strip */}
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  {[
+                    "Equity Cash",
+                    "Nifty",
+                    "Sensex",
+                    "Bank Nifty",
+                    "Derivatives",
+                    "MCX Commodities",
+                  ].map((segment) => (
+                    <a
+                      key={segment}
+                      href="#services"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.07] backdrop-blur-md border border-white/15 px-3 py-1 text-xs font-medium text-emerald-200 hover:bg-emerald-500/20 hover:border-emerald-400/50 hover:text-white transition-all shadow-[inset_0_1px_0_0_rgba(255,255,255,0.1)]"
+                    >
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                      <span>{segment}</span>
+                    </a>
+                  ))}
+                </div>
 
                 {/* Key Highlights */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
@@ -830,7 +936,7 @@ export default function EquimateLandingPage() {
                   ].map((item, idx) => (
                     <div
                       key={item}
-                      className="flex items-center gap-2.5 rounded-lg bg-white/5 border border-white/10 px-3.5 py-2.5 text-sm font-medium text-slate-100 hover:border-emerald-500/40 hover:bg-white/10 transition-all"
+                      className="flex items-center gap-2.5 rounded-xl bg-white/[0.06] backdrop-blur-md border border-white/15 px-3.5 py-2.5 text-sm font-medium text-slate-100 hover:border-emerald-400/50 hover:bg-white/[0.1] transition-all shadow-[inset_0_1px_0_0_rgba(255,255,255,0.1)]"
                     >
                       <span className="text-emerald-400 shrink-0">
                         <ServiceIcon index={idx} className="w-4 h-4" />
@@ -870,66 +976,29 @@ export default function EquimateLandingPage() {
                 </div>
               </div>
 
-              {/* Right Column: Screenshot-style 2x2 All Services Grid + Quick Request a Callback */}
-              <div className="lg:col-span-6 space-y-5 animate-fade-in-up-delay">
-                {/* 2x2 Services Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  {SERVICES.map((svc, idx) => {
-                    const isActive = selectedService === svc.title;
-                    return (
-                      <button
-                        key={svc.number}
-                        type="button"
-                        onClick={() => {
-                          setSelectedService(svc.title);
-                          setQuickSubmitted(false);
-                        }}
-                        className={`text-left rounded-xl p-4 border transition-all duration-200 cursor-pointer group ${
-                          isActive
-                            ? "bg-slate-800/95 border-emerald-500 shadow-lg shadow-emerald-950/40 -translate-y-0.5"
-                            : "bg-slate-900/80 border-slate-700/80 hover:border-emerald-500/50 hover:bg-slate-800/80"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between mb-2">
-                          <span className="inline-flex items-center justify-center h-8 w-8 rounded-lg bg-emerald-500/15 text-emerald-400 group-hover:scale-110 transition-transform">
-                            <ServiceIcon index={idx} className="w-4 h-4" />
-                          </span>
-                          <span className="text-[11px] font-mono font-semibold text-emerald-400">
-                            {svc.number}
-                          </span>
-                        </div>
-                        <p className="text-sm font-bold text-white group-hover:text-emerald-300 transition-colors">
-                          {svc.title}
-                        </p>
-                        <p className="text-xs text-slate-400 mt-0.5">
-                          {svc.shortSubtitle}
-                        </p>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Inline Request a Callback Card (from screenshot layout) */}
-                <div className="rounded-2xl bg-slate-900/90 border border-slate-700/80 p-5 sm:p-6 shadow-2xl">
+              {/* Block 3: Front-and-center Glassy Enquiry Form + 2x2 Services Grid (Right column on desktop, immediately after heading on mobile) */}
+              <div className="order-2 lg:order-none lg:col-start-7 lg:col-span-6 lg:row-start-1 lg:row-span-2 space-y-5 animate-fade-in-up-delay">
+                {/* Inline Glassy Enquiry Card (Front & Center) */}
+                <div className="rounded-2xl bg-slate-900/60 backdrop-blur-xl border border-white/15 p-5 sm:p-6 shadow-2xl shadow-emerald-950/30 ring-1 ring-white/10">
                   <div className="flex items-center justify-between mb-4">
                     <div>
                       <h2 className="text-lg font-bold text-white">
                         Subscription Enquiry
                       </h2>
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs text-slate-300">
                         Selected:{" "}
                         <span className="text-emerald-400 font-semibold">
                           {selectedService}
                         </span>
                       </p>
                     </div>
-                    <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 border border-emerald-500/30 px-2 py-1 text-[11px] font-mono text-emerald-300">
+                    <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 backdrop-blur-md border border-emerald-400/30 px-2.5 py-1 text-[11px] font-mono text-emerald-300">
                       INH000017806
                     </span>
                   </div>
 
                   {quickSubmitted ? (
-                    <div className="rounded-xl bg-emerald-950/60 border border-emerald-500/40 p-4 text-center space-y-2">
+                    <div className="rounded-xl bg-emerald-950/60 backdrop-blur-md border border-emerald-500/40 p-4 text-center space-y-2">
                       <p className="text-sm font-bold text-white">
                         Enquiry Submitted Successfully
                       </p>
@@ -945,7 +1014,12 @@ export default function EquimateLandingPage() {
                         type="button"
                         onClick={() => {
                           setQuickSubmitted(false);
-                          setQuickForm({ fullName: "", mobile: "", email: "" });
+                          setQuickForm({
+                            fullName: "",
+                            mobile: "",
+                            email: "",
+                            consent: true,
+                          });
                         }}
                         className="text-xs text-emerald-400 underline cursor-pointer"
                       >
@@ -956,7 +1030,9 @@ export default function EquimateLandingPage() {
                     <form onSubmit={handleQuickSubmit} className="space-y-3">
                       <input
                         type="text"
-                        placeholder="Full Name"
+                        required
+                        minLength={2}
+                        placeholder="Full Name *"
                         value={quickForm.fullName}
                         onChange={(e) =>
                           setQuickForm({
@@ -964,24 +1040,28 @@ export default function EquimateLandingPage() {
                             fullName: e.target.value,
                           })
                         }
-                        className="w-full rounded-lg bg-slate-800/90 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:border-emerald-500 focus:outline-none"
+                        className="w-full rounded-xl bg-white/[0.06] backdrop-blur-md border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:border-emerald-400 focus:bg-white/[0.1] focus:outline-none transition-all"
                       />
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <input
                           type="tel"
-                          placeholder="Mobile Number"
+                          inputMode="numeric"
+                          required
+                          maxLength={10}
+                          placeholder="10-digit Mobile Number *"
                           value={quickForm.mobile}
                           onChange={(e) =>
                             setQuickForm({
                               ...quickForm,
-                              mobile: e.target.value,
+                              mobile: e.target.value.replace(/\D/g, "").slice(0, 10),
                             })
                           }
-                          className="w-full rounded-lg bg-slate-800/90 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:border-emerald-500 focus:outline-none"
+                          className="w-full rounded-xl bg-white/[0.06] backdrop-blur-md border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:border-emerald-400 focus:bg-white/[0.1] focus:outline-none transition-all"
                         />
                         <input
                           type="email"
-                          placeholder="Email Address"
+                          required
+                          placeholder="Email Address *"
                           value={quickForm.email}
                           onChange={(e) =>
                             setQuickForm({
@@ -989,9 +1069,41 @@ export default function EquimateLandingPage() {
                               email: e.target.value,
                             })
                           }
-                          className="w-full rounded-lg bg-slate-800/90 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:border-emerald-500 focus:outline-none"
+                          className="w-full rounded-xl bg-white/[0.06] backdrop-blur-md border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:border-emerald-400 focus:bg-white/[0.1] focus:outline-none transition-all"
                         />
                       </div>
+
+                      <label className="flex items-start gap-2.5 text-[11px] text-slate-300 leading-snug cursor-pointer pt-0.5">
+                        <input
+                          type="checkbox"
+                          checked={quickForm.consent}
+                          onChange={(e) =>
+                            setQuickForm({
+                              ...quickForm,
+                              consent: e.target.checked,
+                            })
+                          }
+                          className="mt-0.5 h-3.5 w-3.5 rounded border-slate-500 bg-slate-900 text-emerald-500 focus:ring-emerald-500 shrink-0"
+                        />
+                        <span>
+                          I agree to be contacted by Equimate Research and
+                          accept the{" "}
+                          <Link
+                            href="/privacy-policy"
+                            className="text-emerald-400 underline"
+                          >
+                            Privacy Policy
+                          </Link>{" "}
+                          &amp;{" "}
+                          <Link
+                            href="/terms-and-conditions"
+                            className="text-emerald-400 underline"
+                          >
+                            Terms
+                          </Link>
+                          .
+                        </span>
+                      </label>
 
                       {quickError && (
                         <p className="text-xs text-rose-400 font-medium">
@@ -1001,12 +1113,52 @@ export default function EquimateLandingPage() {
 
                       <button
                         type="submit"
-                        className="w-full rounded-lg bg-emerald-600 px-4 py-3 text-sm font-bold tracking-wide text-white hover:bg-emerald-500 transition-colors cursor-pointer shadow-md"
+                        disabled={quickSubmitting}
+                        className="w-full rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 px-4 py-3 text-sm font-bold tracking-wide text-white hover:from-emerald-500 hover:to-teal-400 transition-all cursor-pointer shadow-lg shadow-emerald-950/50 animate-cta-pulse disabled:opacity-60 disabled:cursor-not-allowed"
                       >
-                        ENQUIRE ABOUT SUBSCRIPTIONS
+                        {quickSubmitting
+                          ? "SUBMITTING..."
+                          : "ENQUIRE ABOUT SUBSCRIPTIONS"}
                       </button>
                     </form>
                   )}
+                </div>
+
+                {/* 2x2 Glassy Services Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  {SERVICES.map((svc, idx) => {
+                    const isActive = selectedService === svc.title;
+                    return (
+                      <button
+                        key={svc.number}
+                        type="button"
+                        onClick={() => {
+                          setSelectedService(svc.title);
+                          setQuickSubmitted(false);
+                        }}
+                        className={`text-left rounded-xl p-4 backdrop-blur-xl border transition-all duration-200 cursor-pointer group shadow-[inset_0_1px_0_0_rgba(255,255,255,0.12)] ${
+                          isActive
+                            ? "bg-emerald-500/15 border-emerald-400/70 shadow-lg shadow-emerald-950/40 -translate-y-0.5"
+                            : "bg-white/[0.06] border-white/15 hover:border-emerald-400/50 hover:bg-white/[0.1]"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="inline-flex items-center justify-center h-8 w-8 rounded-lg bg-emerald-500/20 border border-emerald-400/25 text-emerald-300 group-hover:scale-110 transition-transform">
+                            <ServiceIcon index={idx} className="w-4 h-4" />
+                          </span>
+                          <span className="text-[11px] font-mono font-semibold text-emerald-300">
+                            {svc.number}
+                          </span>
+                        </div>
+                        <p className="text-sm font-bold text-white group-hover:text-emerald-300 transition-colors">
+                          {svc.title}
+                        </p>
+                        <p className="text-xs text-slate-300 mt-0.5">
+                          {svc.shortSubtitle}
+                        </p>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -1204,13 +1356,32 @@ export default function EquimateLandingPage() {
                 Discover structured research offerings designed around different
                 securities-market segments.
               </p>
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+                {[
+                  "Equity Cash",
+                  "Nifty",
+                  "Sensex",
+                  "Bank Nifty",
+                  "Derivatives",
+                  "MCX Commodities",
+                ].map((segment) => (
+                  <a
+                    key={segment}
+                    href="#enquiry"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-white/80 backdrop-blur-md border border-slate-200 px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-xs hover:border-emerald-400 hover:text-emerald-700 hover:bg-emerald-50/70 transition-all"
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                    <span>{segment}</span>
+                  </a>
+                ))}
+              </div>
             </div>
 
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {SERVICES.map((service, idx) => (
                 <div
                   key={service.number}
-                  className="group flex flex-col justify-between rounded-2xl bg-white border border-slate-200 p-6 shadow-xs hover:shadow-xl hover:-translate-y-1.5 hover:border-emerald-300 transition-all duration-300"
+                  className="group flex flex-col justify-between rounded-2xl bg-white/80 backdrop-blur-lg border border-white/80 ring-1 ring-slate-200/80 p-6 shadow-sm hover:shadow-xl hover:-translate-y-1.5 hover:ring-emerald-300 transition-all duration-300"
                 >
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
@@ -1623,11 +1794,16 @@ export default function EquimateLandingPage() {
                       <input
                         id="mobile"
                         type="tel"
+                        inputMode="numeric"
                         required
-                        placeholder="e.g. +91 98765 43210"
+                        maxLength={10}
+                        placeholder="10-digit mobile number"
                         value={formData.mobile}
                         onChange={(e) =>
-                          setFormData({ ...formData, mobile: e.target.value })
+                          setFormData({
+                            ...formData,
+                            mobile: e.target.value.replace(/\D/g, "").slice(0, 10),
+                          })
                         }
                         className="w-full rounded-lg bg-slate-900 border border-slate-700 px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                       />
@@ -1719,19 +1895,19 @@ export default function EquimateLandingPage() {
                     >
                       I agree to be contacted by Equimate regarding my enquiry.
                       I have read and accepted the{" "}
-                      <a
-                        href="#footer-legal"
+                      <Link
+                        href="/privacy-policy"
                         className="text-emerald-400 underline hover:text-emerald-300"
                       >
                         Privacy Policy
-                      </a>{" "}
+                      </Link>{" "}
                       and{" "}
-                      <a
-                        href="#footer-legal"
+                      <Link
+                        href="/terms-and-conditions"
                         className="text-emerald-400 underline hover:text-emerald-300"
                       >
                         Terms &amp; Conditions
-                      </a>
+                      </Link>
                       .
                     </label>
                   </div>
@@ -1744,9 +1920,12 @@ export default function EquimateLandingPage() {
 
                   <button
                     type="submit"
-                    className="w-full rounded-lg bg-emerald-600 px-6 py-3.5 text-sm font-bold tracking-wide text-white shadow-lg hover:bg-emerald-500 hover:-translate-y-0.5 transition-all cursor-pointer"
+                    disabled={formSubmitting}
+                    className="w-full rounded-lg bg-emerald-600 px-6 py-3.5 text-sm font-bold tracking-wide text-white shadow-lg hover:bg-emerald-500 hover:-translate-y-0.5 transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                   >
-                    ENQUIRE ABOUT SUBSCRIPTIONS
+                    {formSubmitting
+                      ? "SUBMITTING..."
+                      : "ENQUIRE ABOUT SUBSCRIPTIONS"}
                   </button>
                 </form>
               )}
@@ -2214,19 +2393,21 @@ export default function EquimateLandingPage() {
               </h4>
               <ul className="space-y-2 text-sm text-slate-400">
                 {[
-                  "Privacy Policy",
-                  "Terms & Conditions",
-                  "Refund & Cancellation Policy",
-                  "Disclaimer",
+                  { label: "Privacy Policy", href: "/privacy-policy" },
+                  { label: "Terms & Conditions", href: "/terms-and-conditions" },
+                  {
+                    label: "Refund & Cancellation Policy",
+                    href: "/refund-and-cancellation-policy",
+                  },
+                  { label: "Disclaimer", href: "/disclaimer" },
                 ].map((item) => (
-                  <li key={item}>
-                    <button
-                      type="button"
-                      onClick={() => setShowDisclosureModal(true)}
-                      className="hover:text-white transition-colors text-left cursor-pointer"
+                  <li key={item.label}>
+                    <Link
+                      href={item.href}
+                      className="hover:text-white transition-colors"
                     >
-                      {item}
-                    </button>
+                      {item.label}
+                    </Link>
                   </li>
                 ))}
               </ul>
