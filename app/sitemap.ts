@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = "https://www.equimate.in";
+  const baseUrl = "https://research.equimate.in";
   const lastModified = new Date("2026-12-31T00:00:00Z");
 
   return [

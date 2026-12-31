@@ -20,8 +20,8 @@ Equity Cash, Nifty, Sensex, Bank Nifty, Derivatives, MCX Commodities.
 - Equimate Research does not execute trades on behalf of customers and does not guarantee profits or predetermined returns.
 
 ## Key Pages
-- Home: https://www.equimate.in/
-- Privacy Policy: https://www.equimate.in/privacy-policy
-- Terms & Conditions: https://www.equimate.in/terms-and-conditions
-- Refund & Cancellation Policy: https://www.equimate.in/refund-and-cancellation-policy
-- Disclaimer: https://www.equimate.in/disclaimer
+- Home: https://research.equimate.in/
+- Privacy Policy: https://research.equimate.in/privacy-policy
+- Terms & Conditions: https://research.equimate.in/terms-and-conditions
+- Refund & Cancellation Policy: https://research.equimate.in/refund-and-cancellation-policy
+- Disclaimer: https://research.equimate.in/disclaimer

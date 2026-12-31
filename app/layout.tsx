@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://www.equimate.in"),
+  metadataBase: new URL("https://research.equimate.in"),
   title:
     "Equimate Research | Professional Equity Cash & Stock Options Research Services",
   description:
@@ -43,7 +43,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_IN",
-    url: "https://www.equimate.in",
+    url: "https://research.equimate.in",
     siteName: "Equimate Research",
     title:
       "Equimate Research | Professional Equity Cash & Stock Options Research Services",
@@ -79,9 +79,9 @@ const jsonLd = [
     "@context": "https://schema.org",
     "@type": "ProfessionalService",
     name: "Equimate Research",
-    url: "https://www.equimate.in",
-    logo: "https://www.equimate.in/equimate-logo.webp",
-    image: "https://www.equimate.in/equimate-logo.webp",
+    url: "https://research.equimate.in",
+    logo: "https://research.equimate.in/equimate-logo.webp",
+    image: "https://research.equimate.in/equimate-logo.webp",
     email: "support@equimate.in",
     telephone: "+91-9661038865",
     description:

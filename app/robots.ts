@@ -9,7 +9,7 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ["/api/", "/thank-you"],
       },
     ],
-    sitemap: "https://www.equimate.in/sitemap.xml",
-    host: "https://www.equimate.in",
+    sitemap: "https://research.equimate.in/sitemap.xml",
+    host: "https://research.equimate.in",
   };
 }
