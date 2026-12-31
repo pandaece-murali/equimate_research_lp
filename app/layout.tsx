@@ -74,34 +74,141 @@ export const metadata: Metadata = {
   },
 };
 
-const jsonLd = {
-  "@context": "https://schema.org",
-  "@type": "ProfessionalService",
-  name: "Equimate Research",
-  url: "https://www.equimate.in",
-  logo: "https://www.equimate.in/equimate-logo.webp",
-  email: "support@equimate.in",
-  telephone: "+91-9661038865",
-  description:
-    "SEBI-registered Research Entity (INH000017806) providing structured Equity Cash Research, Stock Options Research, Swing Stock Cash Research, and Equimate Combo.",
-  address: {
-    "@type": "PostalAddress",
-    streetAddress: "51, C Sector, Indrapuri, Piplani Huzur",
-    addressLocality: "Bhopal",
-    addressRegion: "Madhya Pradesh",
-    postalCode: "462022",
-    addressCountry: "IN",
+const jsonLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "ProfessionalService",
+    name: "Equimate Research",
+    url: "https://www.equimate.in",
+    logo: "https://www.equimate.in/equimate-logo.webp",
+    image: "https://www.equimate.in/equimate-logo.webp",
+    email: "support@equimate.in",
+    telephone: "+91-9661038865",
+    description:
+      "SEBI-registered Research Entity (INH000017806) providing structured Equity Cash Research, Stock Options Research, Swing Stock Cash Research, and Equimate Combo.",
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: "51, C Sector, Indrapuri, Piplani Huzur",
+      addressLocality: "Bhopal",
+      addressRegion: "Madhya Pradesh",
+      postalCode: "462022",
+      addressCountry: "IN",
+    },
+    geo: {
+      "@type": "GeoCoordinates",
+      latitude: 23.2599,
+      longitude: 77.4126,
+    },
+    areaServed: [
+      { "@type": "Country", name: "India" },
+      { "@type": "City", name: "Bhopal" },
+    ],
+    hasOfferCatalog: {
+      "@type": "OfferCatalog",
+      name: "Securities Market Research Services",
+      itemListElement: [
+        {
+          "@type": "Offer",
+          itemOffered: {
+            "@type": "Service",
+            name: "Equity Cash Research",
+            description:
+              "Research and analysis relating to the equity cash market, covering relevant stocks and market developments.",
+          },
+        },
+        {
+          "@type": "Offer",
+          itemOffered: {
+            "@type": "Service",
+            name: "Stock Options Research",
+            description:
+              "Structured research and analysis relating to stock options and equity derivatives, with consideration of associated market risks.",
+          },
+        },
+        {
+          "@type": "Offer",
+          itemOffered: {
+            "@type": "Service",
+            name: "Swing Stock Cash Research",
+            description:
+              "Research services focused on swing-oriented equity cash market analysis.",
+          },
+        },
+        {
+          "@type": "Offer",
+          itemOffered: {
+            "@type": "Service",
+            name: "Equimate Combo",
+            description:
+              "Combined research subscription offering across equity cash and stock options segments.",
+          },
+        },
+      ],
+    },
   },
-  geo: {
-    "@type": "GeoCoordinates",
-    latitude: 23.2599,
-    longitude: 77.4126,
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: [
+      {
+        "@type": "Question",
+        name: "What is Equimate?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "Equimate provides securities-market research services covering equity cash and stock options research.",
+        },
+      },
+      {
+        "@type": "Question",
+        name: "Is Equimate SEBI registered?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "Equimate identifies itself as a SEBI-registered Research Entity with registration number INH000017806.",
+        },
+      },
+      {
+        "@type": "Question",
+        name: "What research services does Equimate offer?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "Equimate lists Equity Cash Research, Stock Options Research, Swing Stock Cash Research and Equimate Combo.",
+        },
+      },
+      {
+        "@type": "Question",
+        name: "Does Equimate execute trades on behalf of customers?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "No. Equimate states that it does not execute trades on behalf of customers.",
+        },
+      },
+      {
+        "@type": "Question",
+        name: "Does Equimate guarantee profits or returns?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "No. Equimate does not guarantee profits or predetermined returns. Securities-market participation involves risks.",
+        },
+      },
+      {
+        "@type": "Question",
+        name: "How can I enquire about subscriptions?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "Submit the enquiry form to learn about available research services, subscription fees and applicable terms.",
+        },
+      },
+      {
+        "@type": "Question",
+        name: "Where can I find regulatory disclosures?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "You can access the regulatory information and applicable disclosures through the dedicated compliance section of the website.",
+        },
+      },
+    ],
   },
-  areaServed: {
-    "@type": "Country",
-    name: "India",
-  },
-};
+];
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

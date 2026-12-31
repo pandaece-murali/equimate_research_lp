@@ -28,6 +28,13 @@ export async function POST(request: Request) {
     const city = String(body.city ?? "").trim();
     const service = String(body.service ?? "General Enquiry").trim();
     const source = String(body.source ?? "landing-page").trim();
+    const utmSource = String(body.utm_source ?? "").trim();
+    const utmMedium = String(body.utm_medium ?? "").trim();
+    const utmCampaign = String(body.utm_campaign ?? "").trim();
+    const utmTerm = String(body.utm_term ?? "").trim();
+    const utmContent = String(body.utm_content ?? "").trim();
+    const gclid = String(body.gclid ?? "").trim();
+    const fbclid = String(body.fbclid ?? "").trim();
 
     if (!fullName || fullName.length < 2) {
       return NextResponse.json(
@@ -95,6 +102,13 @@ export async function POST(request: Request) {
                 city,
                 service,
                 source,
+                utm_source: utmSource,
+                utm_medium: utmMedium,
+                utm_campaign: utmCampaign,
+                utm_term: utmTerm,
+                utm_content: utmContent,
+                gclid,
+                fbclid,
                 submittedAt,
               }),
               redirect: "follow",
@@ -160,6 +174,13 @@ export async function POST(request: Request) {
                 `City: ${city || "Not provided"}`,
                 `Service: ${service}`,
                 `Source: ${source}`,
+                `UTM Source: ${utmSource || "direct"}`,
+                `UTM Medium: ${utmMedium || "-"}`,
+                `UTM Campaign: ${utmCampaign || "-"}`,
+                `UTM Term: ${utmTerm || "-"}`,
+                `UTM Content: ${utmContent || "-"}`,
+                `GCLID: ${gclid || "-"}`,
+                `FBCLID: ${fbclid || "-"}`,
                 `Submitted At: ${submittedAt}`,
               ].join("\n"),
               html: `
@@ -176,6 +197,13 @@ export async function POST(request: Request) {
                       <tr><td style="padding: 6px 0; font-weight: bold;">City:</td><td>${escapeHtml(city || "Not provided")}</td></tr>
                       <tr><td style="padding: 6px 0; font-weight: bold;">Research Service:</td><td>${escapeHtml(service)}</td></tr>
                       <tr><td style="padding: 6px 0; font-weight: bold;">Form Source:</td><td>${escapeHtml(source)}</td></tr>
+                      <tr><td style="padding: 6px 0; font-weight: bold;">UTM Source:</td><td>${escapeHtml(utmSource || "direct")}</td></tr>
+                      <tr><td style="padding: 6px 0; font-weight: bold;">UTM Medium:</td><td>${escapeHtml(utmMedium || "-")}</td></tr>
+                      <tr><td style="padding: 6px 0; font-weight: bold;">UTM Campaign:</td><td>${escapeHtml(utmCampaign || "-")}</td></tr>
+                      <tr><td style="padding: 6px 0; font-weight: bold;">UTM Term:</td><td>${escapeHtml(utmTerm || "-")}</td></tr>
+                      <tr><td style="padding: 6px 0; font-weight: bold;">UTM Content:</td><td>${escapeHtml(utmContent || "-")}</td></tr>
+                      <tr><td style="padding: 6px 0; font-weight: bold;">GCLID:</td><td>${escapeHtml(gclid || "-")}</td></tr>
+                      <tr><td style="padding: 6px 0; font-weight: bold;">FBCLID:</td><td>${escapeHtml(fbclid || "-")}</td></tr>
                       <tr><td style="padding: 6px 0; font-weight: bold;">Submitted At:</td><td>${escapeHtml(submittedAt)}</td></tr>
                     </table>
                   </div>

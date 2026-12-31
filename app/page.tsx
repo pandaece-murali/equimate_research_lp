@@ -1,15 +1,20 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 function RevealOnScroll({
   children,
   className = "",
+  variant = "up",
+  delay = 0,
 }: {
   children: React.ReactNode;
   className?: string;
+  variant?: "up" | "left" | "right" | "scale";
+  delay?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
@@ -25,17 +30,27 @@ function RevealOnScroll({
           observer.disconnect();
         }
       },
-      { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
+      { threshold: 0.1, rootMargin: "0px 0px -30px 0px" }
     );
 
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
 
+  const hiddenClass =
+    variant === "left"
+      ? "reveal-left"
+      : variant === "right"
+      ? "reveal-right"
+      : variant === "scale"
+      ? "reveal-scale"
+      : "reveal-up";
+
   return (
     <div
       ref={ref}
-      className={`${visible ? "reveal-visible" : "reveal-hidden"} ${className}`}
+      style={{ transitionDelay: `${delay}ms` }}
+      className={`${visible ? "reveal-visible" : hiddenClass} ${className}`}
     >
       {children}
     </div>
@@ -527,13 +542,81 @@ export default function EquimateLandingPage() {
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [showDisclosureModal, setShowDisclosureModal] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [heroMouse, setHeroMouse] = useState({ x: 50, y: 40 });
   const [quickSubmitting, setQuickSubmitting] = useState(false);
   const [formSubmitting, setFormSubmitting] = useState(false);
+  const utmRef = useRef({
+    utm_source: "",
+    utm_medium: "",
+    utm_campaign: "",
+    utm_term: "",
+    utm_content: "",
+    gclid: "",
+    fbclid: "",
+  });
+  const scrollBarRef = useRef<HTMLDivElement>(null);
+  const spotlightRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     router.prefetch("/thank-you");
+
+    try {
+      const search = new URLSearchParams(window.location.search);
+      const keys = [
+        "utm_source",
+        "utm_medium",
+        "utm_campaign",
+        "utm_term",
+        "utm_content",
+        "gclid",
+        "fbclid",
+      ] as const;
+
+      const hasUrlUtm = keys.some((k) => search.get(k));
+      if (hasUrlUtm) {
+        const nextUtm = {
+          utm_source: search.get("utm_source") || "",
+          utm_medium: search.get("utm_medium") || "",
+          utm_campaign: search.get("utm_campaign") || "",
+          utm_term: search.get("utm_term") || "",
+          utm_content: search.get("utm_content") || "",
+          gclid: search.get("gclid") || "",
+          fbclid: search.get("fbclid") || "",
+        };
+        sessionStorage.setItem("equimate_utm", JSON.stringify(nextUtm));
+        utmRef.current = nextUtm;
+      } else {
+        const saved = sessionStorage.getItem("equimate_utm");
+        if (saved) {
+          utmRef.current = JSON.parse(saved);
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
   }, [router]);
+
+  useEffect(() => {
+    let rafId = 0;
+    const updateProgress = () => {
+      const scrollTop = window.scrollY;
+      const docHeight =
+        document.documentElement.scrollHeight - window.innerHeight;
+      if (docHeight > 0 && scrollBarRef.current) {
+        const pct = Math.min(100, Math.max(0, (scrollTop / docHeight) * 100));
+        scrollBarRef.current.style.width = `${pct}%`;
+      }
+    };
+    const handleScroll = () => {
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(updateProgress);
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    updateProgress();
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, []);
 
   const scrollToEnquiryWithService = (service: ServiceOption) => {
     setSelectedService(service);
@@ -593,6 +676,7 @@ export default function EquimateLandingPage() {
           city: "",
           service: selectedService,
           source: "hero-form",
+          ...utmRef.current,
         }),
       });
 
@@ -659,6 +743,7 @@ export default function EquimateLandingPage() {
           city: formData.city.trim(),
           service: selectedService,
           source: "main-enquiry-form",
+          ...utmRef.current,
         }),
       });
 
@@ -685,6 +770,13 @@ export default function EquimateLandingPage() {
 
   return (
     <div className="min-h-screen bg-white text-slate-900 selection:bg-emerald-100 selection:text-emerald-950">
+      {/* Scroll Progress Bar */}
+      <div
+        ref={scrollBarRef}
+        aria-hidden="true"
+        className="fixed top-0 left-0 z-50 h-[3px] w-0 bg-gradient-to-r from-emerald-500 via-cyan-400 to-indigo-500"
+      />
+
       {/* Top Compliance Strip */}
       <div className="bg-slate-950 text-slate-300 text-xs py-2 px-4 border-b border-slate-800">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1 text-center sm:text-left">
@@ -705,9 +797,12 @@ export default function EquimateLandingPage() {
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <a href="#top" className="flex items-center gap-3 group">
-            <img
+            <Image
               src="/equimate-logo.webp"
               alt="Equimate Research Logo"
+              width={132}
+              height={36}
+              priority
               className="h-9 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
             />
             <span className="hidden sm:inline-block border-l border-slate-200 pl-3 text-[11px] font-semibold uppercase tracking-wider text-emerald-700">
@@ -841,20 +936,32 @@ export default function EquimateLandingPage() {
         {/* 1. HERO SECTION (with all 4 services + quick callback inspired by reference layout) */}
         <section
           onMouseMove={(e) => {
+            if (!spotlightRef.current) return;
             const rect = e.currentTarget.getBoundingClientRect();
             const x = ((e.clientX - rect.left) / rect.width) * 100;
             const y = ((e.clientY - rect.top) / rect.height) * 100;
-            setHeroMouse({ x, y });
+            spotlightRef.current.style.background = `radial-gradient(650px circle at ${x}% ${y}%, rgba(20, 184, 166, 0.16), rgba(56, 189, 248, 0.06) 35%, transparent 65%)`;
           }}
-          className="relative overflow-hidden bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 text-white py-14 sm:py-20"
+          className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-[#0b1b33] to-slate-950 text-white py-14 sm:py-20"
         >
           {/* Mouse-following spotlight glow */}
           <div
+            ref={spotlightRef}
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 transition-opacity duration-300"
             style={{
-              background: `radial-gradient(600px circle at ${heroMouse.x}% ${heroMouse.y}%, rgba(16, 185, 129, 0.14), transparent 60%)`,
+              background:
+                "radial-gradient(650px circle at 50% 40%, rgba(20, 184, 166, 0.16), rgba(56, 189, 248, 0.06) 35%, transparent 65%)",
             }}
+          />
+          {/* Colorful Ambient Orbs */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 -right-24 h-96 w-96 rounded-full bg-cyan-500/15 blur-3xl animate-float-slow"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-24 -left-24 h-80 w-80 rounded-full bg-emerald-500/15 blur-3xl animate-float-slow"
           />
           {/* Subtle animated grid & glow background */}
           <div
@@ -893,7 +1000,10 @@ export default function EquimateLandingPage() {
                 </div>
 
                 <h1 className="text-3xl sm:text-5xl font-bold tracking-tight leading-[1.12] text-white">
-                  Research. Analyse. Make Informed Decisions.
+                  Research. Analyse.{" "}
+                  <span className="bg-gradient-to-r from-emerald-300 via-teal-200 to-cyan-300 bg-clip-text text-transparent">
+                    Make Informed Decisions.
+                  </span>
                 </h1>
 
                 <p className="text-lg sm:text-xl font-medium text-emerald-300">
@@ -1262,10 +1372,10 @@ export default function EquimateLandingPage() {
         </section>
 
         {/* 2. ABOUT / MARKET APPROACH SECTION */}
-        <section id="about" className="py-12 sm:py-16 bg-white">
-          <RevealOnScroll className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <section id="about" className="relative overflow-hidden py-12 sm:py-16 bg-white">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-              <div className="lg:col-span-6 space-y-5 text-center lg:text-left">
+              <RevealOnScroll variant="left" className="lg:col-span-6 space-y-5 text-center lg:text-left">
                 <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-emerald-700 bg-emerald-50 border border-emerald-200 px-3.5 py-1 rounded-full">
                   <svg
                     className="w-3.5 h-3.5"
@@ -1328,25 +1438,27 @@ export default function EquimateLandingPage() {
                     SPEAK WITH OUR TEAM
                   </a>
                 </div>
-              </div>
+              </RevealOnScroll>
 
-              <div className="lg:col-span-6">
-                <div className="rounded-3xl overflow-hidden shadow-xl border border-slate-200/80 hover:shadow-2xl hover:-translate-y-1 transition-all duration-300">
-                  <img
+              <RevealOnScroll variant="right" delay={120} className="lg:col-span-6">
+                <div className="rounded-3xl overflow-hidden bg-white/80 backdrop-blur-md shadow-xl border border-slate-200/80 hover:shadow-2xl hover:-translate-y-1 transition-all duration-300">
+                  <Image
                     src="/market-analysis.svg"
                     alt="Equimate Research Structured Market Analysis Illustration"
+                    width={600}
+                    height={420}
                     className="w-full h-auto block"
                   />
                 </div>
-              </div>
+              </RevealOnScroll>
             </div>
-          </RevealOnScroll>
+          </div>
         </section>
 
         {/* 3. OUR RESEARCH SERVICES */}
         <section
           id="services"
-          className="py-12 sm:py-16 bg-slate-50 border-y border-slate-200/80"
+          className="py-12 sm:py-16 bg-gradient-to-br from-emerald-50/70 via-slate-50 to-cyan-50/70 border-y border-slate-200/80"
         >
           <RevealOnScroll className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="max-w-3xl mx-auto text-center space-y-3 mb-8 sm:mb-10">
@@ -1382,17 +1494,54 @@ export default function EquimateLandingPage() {
             </div>
 
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {SERVICES.map((service, idx) => (
-                <div
+              {SERVICES.map((service, idx) => {
+                const accentStyles = [
+                  {
+                    iconBg:
+                      "bg-gradient-to-br from-emerald-600 to-teal-500 text-white",
+                    tag: "text-emerald-700 bg-emerald-50 border border-emerald-200/70",
+                    topBar: "from-emerald-500 to-teal-400",
+                  },
+                  {
+                    iconBg:
+                      "bg-gradient-to-br from-cyan-600 to-sky-500 text-white",
+                    tag: "text-cyan-700 bg-cyan-50 border border-cyan-200/70",
+                    topBar: "from-cyan-500 to-sky-400",
+                  },
+                  {
+                    iconBg:
+                      "bg-gradient-to-br from-indigo-600 to-violet-500 text-white",
+                    tag: "text-indigo-700 bg-indigo-50 border border-indigo-200/70",
+                    topBar: "from-indigo-500 to-violet-400",
+                  },
+                  {
+                    iconBg:
+                      "bg-gradient-to-br from-amber-500 to-orange-500 text-white",
+                    tag: "text-amber-700 bg-amber-50 border border-amber-200/70",
+                    topBar: "from-amber-500 to-orange-400",
+                  },
+                ][idx];
+                return (
+                <RevealOnScroll
                   key={service.number}
-                  className="group flex flex-col justify-between rounded-2xl bg-white/80 backdrop-blur-lg border border-white/80 ring-1 ring-slate-200/80 p-6 shadow-sm hover:shadow-xl hover:-translate-y-1.5 hover:ring-emerald-300 transition-all duration-300"
+                  variant="scale"
+                  delay={idx * 90}
+                  className="flex"
                 >
+                  <div className="relative overflow-hidden w-full group flex flex-col justify-between rounded-2xl bg-white/85 backdrop-blur-lg border border-white/90 ring-1 ring-slate-200/80 p-6 shadow-sm hover:shadow-xl hover:-translate-y-1.5 hover:ring-emerald-300 transition-all duration-300">
+                  <div
+                    className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${accentStyles.topBar}`}
+                  />
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center justify-center h-11 w-11 rounded-xl bg-slate-900 text-emerald-400 group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+                      <span
+                        className={`inline-flex items-center justify-center h-11 w-11 rounded-xl shadow-sm group-hover:scale-110 transition-transform ${accentStyles.iconBg}`}
+                      >
                         <ServiceIcon index={idx} className="w-5 h-5" />
                       </span>
-                      <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">
+                      <span
+                        className={`text-xs font-semibold px-2.5 py-1 rounded-full ${accentStyles.tag}`}
+                      >
                         {service.tag}
                       </span>
                     </div>
@@ -1408,7 +1557,7 @@ export default function EquimateLandingPage() {
                     <button
                       type="button"
                       onClick={() => scrollToEnquiryWithService(service.title)}
-                      className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-bold tracking-wide text-white hover:bg-emerald-600 transition-colors cursor-pointer"
+                      className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-bold tracking-wide text-white hover:bg-gradient-to-r hover:from-emerald-600 hover:to-teal-500 transition-all cursor-pointer"
                     >
                       <span>{service.cta}</span>
                       <svg
@@ -1426,8 +1575,10 @@ export default function EquimateLandingPage() {
                       </svg>
                     </button>
                   </div>
-                </div>
-              ))}
+                  </div>
+                </RevealOnScroll>
+                );
+              })}
             </div>
 
             <div className="mt-10 text-center">
@@ -1472,10 +1623,13 @@ export default function EquimateLandingPage() {
 
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {WHY_CHOOSE.map((item, idx) => (
-                <div
+                <RevealOnScroll
                   key={item.title}
-                  className="group rounded-2xl bg-slate-50 border border-slate-200/80 p-6 space-y-3 hover:bg-white hover:shadow-lg hover:-translate-y-1 hover:border-emerald-300 transition-all duration-300"
+                  variant="up"
+                  delay={idx * 90}
+                  className="flex"
                 >
+                  <div className="w-full group rounded-2xl bg-slate-50/80 backdrop-blur-md border border-slate-200/80 p-6 space-y-3 hover:bg-white hover:shadow-lg hover:-translate-y-1 hover:border-emerald-300 transition-all duration-300">
                   <div className="h-11 w-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center group-hover:scale-110 transition-transform">
                     <WhyChooseIcon index={idx} />
                   </div>
@@ -1485,7 +1639,8 @@ export default function EquimateLandingPage() {
                   <p className="text-sm text-slate-600 leading-relaxed">
                     {item.description}
                   </p>
-                </div>
+                  </div>
+                </RevealOnScroll>
               ))}
             </div>
 
@@ -1534,10 +1689,13 @@ export default function EquimateLandingPage() {
 
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {PROCESS_STEPS.map((item, idx) => (
-                <div
+                <RevealOnScroll
                   key={item.step}
-                  className="group relative rounded-2xl bg-slate-800/70 border border-slate-700 p-6 space-y-3 hover:border-emerald-500/60 hover:-translate-y-1 transition-all duration-300"
+                  variant="scale"
+                  delay={idx * 90}
+                  className="flex"
                 >
+                  <div className="w-full group relative rounded-2xl bg-white/[0.06] backdrop-blur-xl border border-white/15 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.1)] p-6 space-y-3 hover:border-emerald-400/60 hover:bg-white/[0.1] hover:-translate-y-1 transition-all duration-300">
                   <div className="flex items-center justify-between">
                     <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 group-hover:bg-emerald-500 group-hover:text-white transition-colors">
                       <ProcessIcon index={idx} />
@@ -1552,7 +1710,8 @@ export default function EquimateLandingPage() {
                   <p className="text-sm text-slate-300 leading-relaxed">
                     {item.description}
                   </p>
-                </div>
+                  </div>
+                </RevealOnScroll>
               ))}
             </div>
 
@@ -2138,7 +2297,7 @@ export default function EquimateLandingPage() {
         </section>
 
         {/* 10. FINAL CTA SECTION */}
-        <section className="py-12 sm:py-16 bg-emerald-700 text-white">
+        <section className="py-12 sm:py-16 bg-gradient-to-r from-emerald-700 via-teal-700 to-cyan-800 text-white">
           <RevealOnScroll className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
               Make Research a Part of Your Market Understanding.
@@ -2187,9 +2346,11 @@ export default function EquimateLandingPage() {
             <div className="lg:col-span-4 space-y-4">
               <div>
                 <div className="inline-block rounded-lg bg-white px-3 py-1.5 mb-3">
-                  <img
+                  <Image
                     src="/equimate-logo.webp"
                     alt="Equimate Research Logo"
+                    width={110}
+                    height={28}
                     className="h-7 w-auto object-contain"
                   />
                 </div>
